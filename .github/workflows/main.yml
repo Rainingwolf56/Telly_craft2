@@ -1,0 +1,54 @@
+name: Build Telly_craft
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            17
+
+      - name: Get 1.8.9 Forge template
+        run: git clone --depth 1 https://github.com/nea89o/Forge1.8.9Template.git tpl
+
+      - name: Add Telly_craft code
+        run: |
+          rm -f tpl/src/main/java/com/example/ExampleMod.java
+          mkdir -p tpl/src/main/java/com
+          cp -r src/main/java/com/tellycraft tpl/src/main/java/com/
+          echo "org.gradle.java.installations.fromEnv=JAVA_HOME_8_X64" >> tpl/gradle.properties
+
+      - name: Build jar
+        working-directory: tpl
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+
+      - name: Collect jar
+        run: |
+          mkdir -p out
+          JAR=$(ls tpl/build/libs/*.jar | grep -v -- '-sources' | head -n 1)
+          cp "$JAR" out/Telly_craft-1.0.jar
+
+      - name: Build installer (exe)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nsis imagemagick
+          cp out/Telly_craft-1.0.jar installer/
+          convert assets/logo.png -define icon:auto-resize=64,48,32,16 installer/logo.ico
+          cd installer && makensis Telly_craft_Setup.nsi
+          cp Telly_craft_Setup.exe ../out/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Telly_craft
+          path: out/*  
