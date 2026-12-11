@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="560" viewBox="0 0 1800 560" shape-rendering="crispEdges">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#10152c"/><stop offset=".55" stop-color="#48406d"/><stop offset="1" stop-color="#d08a78"/></linearGradient>
+  <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#526c91"/><stop offset="1" stop-color="#172c49"/></linearGradient>
+  <linearGradient id="haze" x2="0" y2="1"><stop stop-color="#f8c5a0" stop-opacity=".35"/><stop offset="1" stop-color="#f8c5a0" stop-opacity="0"/></linearGradient>
+ </defs>
+ <rect width="1800" height="560" fill="url(#sky)"/>
+ <rect y="220" width="1800" height="170" fill="url(#haze)"/>
+ <!-- square clouds -->
+ <g fill="#d5c9e2" opacity=".17"><rect x="160" y="78" width="190" height="20"/><rect x="195" y="58" width="120" height="20"/><rect x="225" y="45" width="68" height="13"/><rect x="820" y="116" width="240" height="18"/><rect x="865" y="96" width="150" height="20"/><rect x="1500" y="82" width="170" height="18"/><rect x="1530" y="62" width="105" height="20"/></g>
+ <!-- warm square sun -->
+ <rect x="1245" y="92" width="140" height="140" fill="#f2c39a" opacity=".92"/><rect x="1263" y="110" width="104" height="104" fill="#ffdfb4" opacity=".5"/>
+ <!-- distant block mountains -->
+ <path d="M0 360 120 265 220 315 360 190 470 278 610 170 740 292 875 195 1030 315 1170 182 1305 294 1450 192 1595 294 1715 220 1800 278V560H0Z" fill="#262f4c"/>
+ <path d="M0 390 160 300 290 354 420 258 560 365 720 260 860 370 1010 270 1160 365 1320 255 1480 360 1630 270 1800 345V560H0Z" fill="#253f52"/>
+ <g fill="#b2bdc7" opacity=".75"><path d="m300 244 60-54 70 88-47-21-19 20-20-24-19 16z"/><path d="m550 222 60-52 70 80-46-17-20 18-21-19-19 14z"/><path d="m1110 239 60-57 71 87-48-18-20 20-19-22-21 17z"/><path d="m1390 246 60-54 67 83-44-17-21 19-17-22-21 17z"/></g>
+ <!-- distant tree line -->
+ <g fill="#203c40"><path d="M0 395h80v-90h-16v-31H48v31H33v-47H17v47H0zM150 400h75v-80h-14v-31h-18v31h-13v-46h-17v46h-13zM1540 399h80v-90h-14v-33h-20v33h-14v-50h-18v50h-14zM1690 400h110v-95h-21v-37h-21v37h-17v-49h-19v49h-32z"/></g>
+ <!-- small village silhouettes -->
+ <g>
+  <g fill="#665345"><rect x="365" y="315" width="78" height="82"/><path d="M349 315 404 270 458 315Z" fill="#4d3b39"/><rect x="391" y="343" width="17" height="35" fill="#cf9d70"/><rect x="375" y="329" width="13" height="14" fill="#edc28a"/><rect x="420" y="329" width="13" height="14" fill="#edc28a"/></g>
+  <g fill="#6c5546"><rect x="510" y="338" width="90" height="62"/><path d="M492 338 556 293 618 338Z" fill="#513d40"/><rect x="545" y="354" width="20" height="30" fill="#d5a77d"/></g>
+  <g fill="#6b5749"><rect x="1290" y="310" width="84" height="90"/><path d="M1272 310 1332 258 1392 310Z" fill="#59414a"/><rect x="1323" y="345" width="18" height="40" fill="#e3bd89"/><rect x="1300" y="324" width="13" height="14" fill="#f2d19a"/><rect x="1350" y="324" width="13" height="14" fill="#f2d19a"/></g>
+ </g>
+ <!-- block trees with stepped leaf clusters -->
+ <g>
+  <rect x="230" y="340" width="24" height="72" fill="#594332"/><rect x="190" y="300" width="104" height="45" fill="#315d43"/><rect x="205" y="268" width="74" height="38" fill="#3d744d"/><rect x="220" y="242" width="42" height="30" fill="#4b8654"/>
+  <rect x="1510" y="335" width="27" height="76" fill="#5a4331"/><rect x="1465" y="295" width="116" height="46" fill="#315a42"/><rect x="1480" y="262" width="88" height="40" fill="#3c714d"/><rect x="1500" y="236" width="50" height="29" fill="#4b8555"/>
+  <rect x="1050" y="350" width="20" height="56" fill="#604734"/><rect x="1017" y="316" width="86" height="40" fill="#2c5840"/><rect x="1030" y="286" width="60" height="35" fill="#3c7049"/>
+ </g>
+ <!-- grass block plateau -->
+ <path d="M0 410H1800V560H0Z" fill="#355944"/><rect y="404" width="1800" height="18" fill="#70975b"/>
+ <g fill="#8eb66c"><rect x="80" y="392" width="110" height="12"/><rect x="315" y="400" width="95" height="8"/><rect x="620" y="391" width="122" height="13"/><rect x="1120" y="394" width="90" height="10"/><rect x="1435" y="392" width="120" height="12"/><rect x="1640" y="398" width="82" height="8"/></g>
+ <!-- water path in the middle -->
+ <path d="M690 560 820 430 970 430 1090 560Z" fill="url(#lake)"/><path d="M810 430h160l-21 20H830z" fill="#6983a1" opacity=".55"/><g fill="#8ca9c1" opacity=".5"><rect x="833" y="462" width="130" height="7"/><rect x="797" y="491" width="190" height="7"/><rect x="770" y="522" width="245" height="8"/></g>
+ <!-- foreground block edges -->
+ <g><path d="M0 485h710v75H0z" fill="#263a37"/><path d="M1090 485h710v75h-710z" fill="#263a37"/><rect x="0" y="480" width="710" height="10" fill="#8eb66c"/><rect x="1090" y="480" width="710" height="10" fill="#8eb66c"/></g>
+ <!-- little flowers and grass -->
+ <g><rect x="130" y="454" width="5" height="20" fill="#37664a"/><rect x="124" y="448" width="8" height="8" fill="#e3a8b3"/><rect x="137" y="448" width="8" height="8" fill="#e3a8b3"/><rect x="1260" y="448" width="5" height="20" fill="#37664a"/><rect x="1254" y="441" width="8" height="8" fill="#e6c77e"/><rect x="1267" y="441" width="8" height="8" fill="#e6c77e"/><rect x="1645" y="458" width="4" height="18" fill="#37664a"/><rect x="1638" y="451" width="8" height="8" fill="#d99ab3"/></g>
+</svg>
