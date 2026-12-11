@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "ir.tellycraft.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "refmap": "telly_client.refmap.json",
+  "client": [
+    "MultiplayerScreenMixin",
+    "ClientPlayerInteractionManagerMixin",
+    "InGameHudMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

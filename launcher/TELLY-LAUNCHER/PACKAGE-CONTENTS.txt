@@ -1,0 +1,15 @@
+TELLY CLIENT 1.0.9 SOURCE PACKAGE
+
+- Electron desktop launcher source and Windows build scripts
+- Minecraft 1.21.1 Fabric TELLY in-game client source
+- Stable Minecraft release picker (release versions >= 1.8 only)
+- Right Shift in-game control center with persistent module toggles
+- Crosshair Lab: adjustable size, gap and color
+- 3D Skin Studio walk animation control
+- Local Aim Trainer and Session Analytics screens
+- Cinematic Mode toggle
+- Existing account, server, skin, resource-pack, performance, mod and console tools
+
+Run START-TELLY.cmd from the extracted folder on Windows. The package is source code, not a prebuilt installer. Existing Minecraft data under %APPDATA%\.telly is not removed.
+
+Validation note: Node syntax and source/archive checks are included. Gradle compilation and live Minecraft testing require Windows/Java/network setup and were not completed in the current environment.

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "telly_client",
+  "version": "${version}",
+  "name": "TELLY Client",
+  "description": "TELLY 1.0.9 in-game PvP client: modular HUD, Keystrokes, CPS, Ping, Combo, Target HUD, movement and layout editor for Minecraft 1.21.1.",
+  "authors": [
+    "TELLY Client"
+  ],
+  "contact": {
+    "homepage": "https://play.telycraft.ir"
+  },
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "ir.tellycraft.client.TellyClient"
+    ]
+  },
+  "mixins": [
+    "telly_client.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "name": "telly-client",
+  "version": "1.0.9",
+  "description": "TELLY Minecraft Java Client - stable release launcher and 1.21.1 Fabric PvP core",
+  "main": "main.js",
+  "author": "TELLY Client",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis",
+    "check": "node --check main.js && node --check preload.js && node --check renderer.js && node scripts/verify-release.js"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.1"
+  },
+  "dependencies": {
+    "obs-websocket-js": "5.0.6",
+    "eml-lib": "2.7.4",
+    "skinview3d": "3.4.2"
+  },
+  "build": {
+    "appId": "ir.tellycraft.client",
+    "productName": "TELLY Client",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "**/*",
+      "!dist/**",
+      "!node_modules/.cache/**"
+    ],
+    "win": {
+      "icon": "assets/telly-client.ico",
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "TELLY-Client-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
