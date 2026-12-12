@@ -1,7 +1,7 @@
 {
   "name": "telly-client",
-  "version": "1.0.9",
-  "description": "TELLY Minecraft Java Client - stable release launcher and 1.21.1 Fabric PvP core",
+  "version": "1.0.10",
+  "description": "TELLY Minecraft Java Client - native Minecraft 1.8.9 Forge PvP client",
   "main": "main.js",
   "author": "TELLY Client",
   "license": "UNLICENSED",
@@ -42,6 +42,12 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
-    }
+    },
+    "extraResources": [
+      {
+        "from": "resources/tellycraft-1.8.9.jar",
+        "to": "telly/tellycraft-1.8.9.jar"
+      }
+    ]
   }
 }
