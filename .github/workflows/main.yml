@@ -75,8 +75,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: launcher/TELLY-LAUNCHER/package.json
 
       - name: Install launcher dependencies
         working-directory: launcher/TELLY-LAUNCHER
