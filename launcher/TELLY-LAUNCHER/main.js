@@ -32,7 +32,7 @@ function defaultState() {
     accounts: [], activeAccountId: null, activeSkinId: null,
     servers: [{ id: 'tellycraft', name: 'TellyCraft', address: 'play.telycraft.ir', isDefault: true }],
     skins: [], resourcePacks: [], cosmetics: [], profiles: [],
-    theme: 'violet-night', brightness: 100, saturation: 110, ambienceVolume: 35, seasonalSound: true, defaultSkinModel: 'steve', selectedVersion: '', versionType: 'telly', modLoader: 'vanilla',
+    theme: 'violet-night', brightness: 100, saturation: 110, ambienceVolume: 35, seasonalSound: true, defaultSkinModel: 'steve', selectedVersion: '', versionType: 'telly', modLoader: 'forge',
     uiLanguage: 'en', gameLanguageSync: false,
     tellyProfile: { id: 'local-telly-profile', name: 'Telly Player', level: 1, xp: 0, cosmetics: [] },
     memoryMin: 2, memoryMax: 4, javaPath: '',
@@ -736,7 +736,9 @@ async function getLoaderBuild(loader, gameVersion) {
   if (loader === 'forge') {
     const data=await timeout('https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json');
     const promotions=data?.promos||{}; const build=promotions[`${gameVersion}-recommended`]||promotions[`${gameVersion}-latest`];
-    if(!build) throw new Error(`Forge has no recommended/latest build for Minecraft ${gameVersion}.`); return `${gameVersion}-${build}`;
+    if(!build) throw new Error(`Forge has no recommended/latest build for Minecraft ${gameVersion}.`);
+    // Forge 1.8.9 uses the legacy Maven coordinate with the Minecraft version suffix.
+    return gameVersion === '1.8.9' ? `${gameVersion}-${build}-${gameVersion}` : `${gameVersion}-${build}`;
   }
   if (loader === 'neoforge') {
     const rows=await timeout('https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/neoforge');
@@ -772,14 +774,10 @@ async function getLoaderBuildWithRetry(loader, gameVersion) {
   throw finalError;
 }
 
-const TELLY_CLIENT_SUPPORTED_VERSION = '1.21.1'; // The only in-game core target that is currently packaged and build-configured.
-const TELLY_CLIENT_VERSION = '1.0.9';
-const TELLY_CLIENT_JAR = `telly-client-${TELLY_CLIENT_VERSION}.jar`;
+const TELLY_CLIENT_SUPPORTED_VERSION = '1.8.9';
+const TELLY_CLIENT_JAR = 'tellycraft-1.8.9.jar';
 const TELLY_FULL_CLIENT_VERSIONS = new Set([TELLY_CLIENT_SUPPORTED_VERSION]);
-// Legacy server compatibility runs the verified 1.21.1 TELLY core and translates
-// the connection protocol to 1.8.9 through ViaFabricPlus. It does not launch 1.8.9 itself.
-const TELLY_LEGACY_SERVER_VERSIONS = new Set(['1.8.9']);
-const TELLY_VIAFABRICPLUS_VERSION_ID = '9aI7gGPn'; // Published Modrinth build 3.4.9, specifically compatible with MC 1.21.1.
+// TELLY's native 1.8.9 profile uses Minecraft Forge and Java 8.
 
 function copyBundledDirectory(source, destination) {
   ensureDir(destination);
@@ -1126,7 +1124,69 @@ function isValidJarFile(file, minimumBytes = 2048) {
   } catch { return false; }
 }
 
+function resolveBundledTellyForgeJar() {
+  const candidates = [
+    app.isPackaged && process.resourcesPath
+      ? path.join(process.resourcesPath, 'telly', TELLY_CLIENT_JAR)
+      : '',
+    path.join(__dirname, 'resources', TELLY_CLIENT_JAR)
+  ].filter(Boolean);
+  return candidates.find(candidate => fs.existsSync(candidate)) || null;
+}
+
+async function installTellyForgeClient(gameVersion) {
+  if (gameVersion !== '1.8.9') throw new Error(`The bundled TELLY Forge core does not support Minecraft ${gameVersion}.`);
+  const source = resolveBundledTellyForgeJar();
+  if (!source) throw new Error('The native TELLY 1.8.9 client package is missing. Reinstall the official TELLY build; no Fabric or Gradle download is needed.');
+  if (!isValidJarFile(source, 100000)) throw new Error('The bundled TELLY 1.8.9 client archive is missing, incomplete, or invalid.');
+  const bytes = fs.readFileSync(source);
+  if (bytes.indexOf(Buffer.from('com/tellycraft/TellyCraft.class')) < 0) {
+    throw new Error('The bundled JAR does not contain the TELLY 1.8.9 entrypoint.');
+  }
+
+  const targetDir = ensureDir(modsDir());
+  const manifestPath = path.join(gameRoot(), 'telly-managed-mods.json');
+  let previous = { gameVersion: '', files: [] };
+  try {
+    const parsed = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    previous = Array.isArray(parsed)
+      ? { gameVersion: '', files: parsed }
+      : { gameVersion: String(parsed.gameVersion || ''), files: Array.isArray(parsed.files) ? parsed.files : [] };
+  } catch {}
+  const previousFiles = previous.files.map(file => path.basename(String(file)));
+  const destination = path.join(targetDir, TELLY_CLIENT_JAR);
+  if (previous.gameVersion === gameVersion && previousFiles.includes(TELLY_CLIENT_JAR)
+      && isValidJarFile(destination, 100000)) {
+    return { installed: [TELLY_CLIENT_JAR], skipped: [], cached: true };
+  }
+
+  const stageDir = fs.mkdtempSync(path.join(gameRoot(), 'telly-forge-stage-'));
+  try {
+    const stagedJar = path.join(stageDir, TELLY_CLIENT_JAR);
+    fs.copyFileSync(source, stagedJar);
+    if (!isValidJarFile(stagedJar, 100000)) throw new Error('The staged TELLY 1.8.9 JAR failed validation.');
+    fs.copyFileSync(stagedJar, destination);
+    if (!isValidJarFile(destination, 100000)) throw new Error('The installed TELLY 1.8.9 JAR failed validation.');
+
+    // Remove only files tracked by the previous TELLY install; leave user-installed mods untouched.
+    for (const oldFile of previousFiles) {
+      if (oldFile === TELLY_CLIENT_JAR) continue;
+      try { fs.rmSync(path.join(targetDir, oldFile), { force: true }); } catch {}
+    }
+    fs.writeFileSync(manifestPath, JSON.stringify({
+      gameVersion,
+      loader: 'forge',
+      files: [TELLY_CLIENT_JAR]
+    }, null, 2));
+    send('game:log', 'Native TELLY 1.8.9 Forge client installed from the bundled, prebuilt JAR. No Fabric API or Gradle build was required.');
+    return { installed: [TELLY_CLIENT_JAR], skipped: [], cached: false };
+  } finally {
+    try { fs.rmSync(stageDir, { recursive: true, force: true }); } catch {}
+  }
+}
+
 async function installTellyPerformanceMods(gameVersion, options = {}) {
+  if (gameVersion === '1.8.9') return installTellyForgeClient(gameVersion);
   const targetDir = ensureDir(modsDir());
   const manifestPath = path.join(gameRoot(), 'telly-managed-mods.json');
   let previous = { gameVersion: '', files: [] };
@@ -1278,16 +1338,15 @@ ipcMain.handle('game:launch', async (_e, request = {}) => {
   if (!selectedVersionId) throw new Error('Select a version in Versions first.');
   const launchType = String(request.type || state.versionType || 'release');
   const isTelly = launchType === 'telly';
-  const isLegacyServerCompatibility = isTelly && TELLY_LEGACY_SERVER_VERSIONS.has(selectedVersionId);
-  // The selected 1.8.9 entry means "connect to 1.8.9 servers with the TELLY core".
-  // The actual game runtime remains 1.21.1 so the matching Fabric client is loaded.
-  const versionId = isLegacyServerCompatibility ? TELLY_CLIENT_SUPPORTED_VERSION : selectedVersionId;
+  const isLegacyServerCompatibility = false;
+  // The selected TELLY version is the actual Minecraft runtime, not a protocol-translation alias.
+  const versionId = selectedVersionId;
   if (isTelly && !TELLY_FULL_CLIENT_VERSIONS.has(versionId)) {
-    throw new Error(`The TELLY core is not packaged for ${selectedVersionId}. Choose TELLY 1.21.1, or use the dedicated TELLY 1.8.9 server-compatibility profile.`);
+    throw new Error(`The native TELLY core is built for Minecraft 1.8.9. Select TELLY 1.8.9 in the version list.`);
   }
-  if (isLegacyServerCompatibility) {
-    send('game:log', 'TELLY 1.8.9 SERVER MODE: launching Minecraft 1.21.1 with the full TELLY PvP core and ViaFabricPlus. After launch, select protocol 1.8.9 in the ViaFabricPlus menu on Multiplayer.');
-    send('game:phase', { label: 'Preparing TELLY legacy-server profile · 1.21.1 runtime', percent: 1, reset: true });
+  if (isTelly) {
+    send('game:log', 'Preparing native Minecraft 1.8.9 with Forge and the bundled TELLY client.');
+    send('game:phase', { label: 'Preparing TELLY 1.8.9 · Forge runtime', percent: 1, reset: true });
   }
 
   const { Launcher, CrackAuth, MicrosoftAuth } = await import('eml-lib');
@@ -1316,23 +1375,23 @@ ipcMain.handle('game:launch', async (_e, request = {}) => {
 
   let loader = { loader: 'vanilla' };
   const savedLoader = String(request.loader || state.modLoader || 'vanilla').toLowerCase();
-  const requestedLoader = isTelly ? 'fabric' : savedLoader;
+  const requestedLoader = isTelly ? 'forge' : savedLoader;
   if (!['vanilla','fabric','forge','neoforge','quilt'].includes(requestedLoader)) throw new Error('Unsupported mod loader selected.');
-  if (isTelly) send('game:log', `TELLY FULL CLIENT ${versionId}: integrated PvP HUD core selected. The launcher will verify the JDK, Fabric loader, Fabric API and TELLY JAR before Minecraft starts.`);
+  if (isTelly) send('game:log', 'TELLY native 1.8.9 selected: Minecraft 1.8.9 + Forge + bundled TELLY JAR.');
   if (requestedLoader !== 'vanilla') {
     send('game:phase', { label: `Preparing ${requestedLoader} loader`, percent: 2 });
     try {
       const loaderVersion = await getLoaderBuildWithRetry(requestedLoader, versionId);
       loader = { loader: requestedLoader, version: loaderVersion };
       send('game:log', `${requestedLoader} loader ${loaderVersion} selected for Minecraft ${versionId}. The launcher engine will install missing loader/game files during this launch.`);
-      if (isTelly && requestedLoader === 'fabric' && loader.loader === 'fabric') {
-        const result = await installTellyPerformanceMods(versionId, { includeViaFabricPlus: isLegacyServerCompatibility });
-        send('game:log', `TELLY compatibility pack: ${result.installed.length} components installed${result.skipped.length ? `, ${result.skipped.length} unavailable for this Minecraft version` : ''}.`);
+      if (isTelly && requestedLoader === 'forge' && loader.loader === 'forge') {
+        const result = await installTellyPerformanceMods(versionId);
+        send('game:log', `TELLY Forge client: ${result.installed.length} bundled component(s) ready${result.cached ? ' (cached)' : ''}.`);
       }
     } catch (error) {
       const errorText = String(error?.message || '');
       appendLaunchLog(`LOADER PREPARATION FAILED for ${versionId}: ${errorText}`);
-      if (isTelly) throw new Error(`TELLY could not prepare the required Fabric runtime for Minecraft ${versionId}. It has stopped instead of opening plain Vanilla Minecraft. Details: ${errorText}`);
+      if (isTelly) throw new Error(`TELLY could not prepare the required Forge runtime for Minecraft ${versionId}. It has stopped instead of opening unmodified Vanilla Minecraft. Details: ${errorText}`);
       throw error;
     }
   }
@@ -1365,7 +1424,7 @@ ipcMain.handle('game:launch', async (_e, request = {}) => {
   const minRamGB = Math.min(Math.max(2, Number(state.memoryMin) || 2), maxRamGB);
   const minRam = minRamGB * 1024;
   const maxRam = maxRamGB * 1024;
-  appendLaunchLog(`Launch request: selectedVersion=${selectedVersionId}; runtimeVersion=${versionId}; type=${launchType}; legacyProtocol=${isLegacyServerCompatibility ? '1.8.9' : 'none'}; account=${account.name}; root=${gameRoot()}; java=${java.install}; RAM=${minRamGB}-${maxRamGB}GB; system=${totalRamGB.toFixed(1)}GB total/${freeRamGB.toFixed(1)}GB free`);
+  appendLaunchLog(`Launch request: selectedVersion=${selectedVersionId}; runtimeVersion=${versionId}; type=${launchType}; legacyProtocol=none; account=${account.name}; root=${gameRoot()}; java=${java.install}; RAM=${minRamGB}-${maxRamGB}GB; system=${totalRamGB.toFixed(1)}GB total/${freeRamGB.toFixed(1)}GB free`);
   const launcherConfig = {
     root: 'telly',
     account: launchAccount,
