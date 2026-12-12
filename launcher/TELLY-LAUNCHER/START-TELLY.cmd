@@ -5,7 +5,7 @@ title TELLY CLIENT - First Run and Launcher
 color 0B
 
 echo ========================================================
-echo                 TELLY CLIENT 1.0.9
+echo                 TELLY CLIENT 1.0.10
 echo          Standalone project - first run setup
 echo ========================================================
 echo.
