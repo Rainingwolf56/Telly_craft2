@@ -776,6 +776,9 @@ async function getLoaderBuildWithRetry(loader, gameVersion) {
 
 const TELLY_CLIENT_SUPPORTED_VERSION = '1.8.9';
 const TELLY_CLIENT_JAR = 'tellycraft-1.8.9.jar';
+// Retained only for the dormant legacy Fabric-source helper; the TELLY 1.8.9 launch path never calls it.
+const TELLY_CLIENT_VERSION = '1.0.9';
+const TELLY_VIAFABRICPLUS_VERSION_ID = '9aI7gGPn';
 const TELLY_FULL_CLIENT_VERSIONS = new Set([TELLY_CLIENT_SUPPORTED_VERSION]);
 // TELLY's native 1.8.9 profile uses Minecraft Forge and Java 8.
 
