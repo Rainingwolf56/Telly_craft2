@@ -18,7 +18,7 @@ assert.match(main, /TELLY_CLIENT_SUPPORTED_VERSION\s*=\s*'1\.8\.9'/);
 assert.match(main, /const requestedLoader = isTelly \? 'forge' : savedLoader/);
 assert.match(main, /installTellyForgeClient\(gameVersion\)/);
 assert.match(main, /gameVersion === '1\.8\.9' \? .*\$\{gameVersion\}/);
-assert.match(main, /if\\s*\\(minor\\s*>=\\s*21\\)\\s*return\\s*21;[\\s\\S]*return\\s+8;/);
+assert.match(main, /if\s*\(minor\s*>=\s*21\)\s*return\s*21;[\s\S]*return\s+8;/);
 assert.match(renderer, /new Set\(\['1\.8\.9'\]\)/);
 assert.match(renderer, /versionCache\.find\(v=>v\.id==='1\.8\.9'\)/);
 assert.match(renderer, /modLoader:'forge'/);
