@@ -38,6 +38,8 @@ jobs:
           mkdir -p out
           JAR=$(ls tpl/build/libs/*.jar | grep -v -- '-sources' | head -n 1)
           cp "$JAR" out/Telly_craft-1.0.jar
+          mkdir -p launcher/TELLY-LAUNCHER/resources
+          cp out/Telly_craft-1.0.jar launcher/TELLY-LAUNCHER/resources/tellycraft-1.8.9.jar
 
       - name: Build installer (exe)
         run: |
@@ -52,3 +54,43 @@ jobs:
         with:
           name: Telly_craft
           path: out/*  
+
+  launcher-windows:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: Telly_craft
+          path: out
+
+      - name: Bundle native Forge 1.8.9 client
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force launcher/TELLY-LAUNCHER/resources | Out-Null
+          Copy-Item out/Telly_craft-1.0.jar launcher/TELLY-LAUNCHER/resources/tellycraft-1.8.9.jar
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: launcher/TELLY-LAUNCHER/package.json
+
+      - name: Install launcher dependencies
+        working-directory: launcher/TELLY-LAUNCHER
+        run: npm install --no-audit --no-fund
+
+      - name: Validate launcher and bundled client
+        working-directory: launcher/TELLY-LAUNCHER
+        run: npm run check
+
+      - name: Build Windows installer
+        working-directory: launcher/TELLY-LAUNCHER
+        run: npm run dist:win
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TELLY-Client-1.0.10-Windows
+          path: launcher/TELLY-LAUNCHER/dist/*.exe
