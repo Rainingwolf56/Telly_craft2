@@ -6,7 +6,7 @@ let versionLoadPromise = null;
 let headPreviewCache = new Map();
 let versionCategory = 'telly';
 let versionSearch = '';
-let expandedVersionGroup = 'telly-release-1.21';
+let expandedVersionGroup = 'telly-release-1.8';
 let resourceResults = [];
 let modResults = [];
 let studioStatus = null;
@@ -46,8 +46,8 @@ let consoleSearch = '';
 let consoleAutoScroll = true;
 let consoleLogPaths = { launcher: '', minecraft: '', directory: '' };
 let downloadLogBuckets = new Map();
-const TELLY_FULL_CLIENT_VERSIONS = new Set(['1.21.1']); // Native TELLY core build target.
-const TELLY_LEGACY_SERVER_VERSIONS = new Set(['1.8.9']); // Runs the 1.21.1 core with ViaFabricPlus protocol translation.
+const TELLY_FULL_CLIENT_VERSIONS = new Set(['1.8.9']); // Native TELLY Forge client target.
+const TELLY_LEGACY_SERVER_VERSIONS = new Set();
 let crosshairUndoStack = [];
 let crosshairDrawing = false;
 let crosshairLastPoint = null;
@@ -510,7 +510,7 @@ async function render(){
 function renderHome(){
   const account=activeAccount();
   const selected=appState.selectedVersion||'';
-  const selectedModeLabel=appState.versionType==='telly'&&TELLY_LEGACY_SERVER_VERSIONS.has(selected)?'TELLY LEGACY SERVER MODE · 1.21.1 RUNTIME':(appState.versionType==='telly'?'TELLY EDITION':(appState.versionType||'Release').toUpperCase());
+  const selectedModeLabel=appState.versionType==='telly'&&TELLY_FULL_CLIENT_VERSIONS.has(selected)?'TELLYCRAFT EDITION · MINECRAFT 1.8.9':'MINECRAFT '+(appState.versionType||'Release').toUpperCase();
   const canLaunch=!!account&&!!selected&&appState.versionType!=='old_alpha';
   const server=appState.servers?.find(s=>s.isDefault)||appState.servers?.[0]||{name:'TellyCraft',address:'play.telycraft.ir'};
   area.innerHTML=`<div class="home-page">
@@ -525,8 +525,8 @@ function renderHome(){
         <div class="home-version-row"><div class="version-cube version-cube-telly"><img src="assets/telly-mark.png" alt="TellyCraft"></div><div class="home-version-copy"><small>SELECTED VERSION</small><b>${esc(selected||'No version selected')}</b><span>${esc(selectedModeLabel)}</span></div><button type="button" class="btn btn-secondary" data-page="versions">${selected?'Change':'Choose version'}</button></div>
         <div class="home-launch-footer"><div class="home-launch-facts"><span>${account?`Signed in as <b>${esc(account.name)}</b>`:'Add an account before launching'}</span><span>Memory allocation <b>${Number(appState.memoryMax)||4} GB</b></span></div><button type="button" class="btn btn-primary home-launch-button" data-action="launch-home" ${canLaunch&&!gameLaunchPending&&!gameHasLaunched?'':'disabled'}>${gameHasLaunched?'✓  LAUNCHED':gameLaunchPending?'LAUNCHING…':'▶  LAUNCH MINECRAFT'}</button></div>
         ${!canLaunch?`<p class="home-hint">${!account?'Add or select an account to continue.':!selected?'Choose a version first.':'Select another available version.'}</p>`:''}
-        ${appState.versionType==='telly'&&TELLY_LEGACY_SERVER_VERSIONS.has(selected)?'<p class="home-hint">This starts Minecraft 1.21.1 with the full TELLY HUD. After launch, open Multiplayer → ViaFabricPlus and select protocol 1.8.9 for your old server.</p>':''}
-        ${appState.versionType==='telly'&&selected&&!TELLY_FULL_CLIENT_VERSIONS.has(selected)&&!TELLY_LEGACY_SERVER_VERSIONS.has(selected)?'<p class="home-hint">This saved TELLY selection has no matching client profile. Choose TELLY 1.21.1 or TELLY 1.8.9 Server Mode.</p>':''}
+        ${appState.versionType==='telly'&&TELLY_FULL_CLIENT_VERSIONS.has(selected)?'<p class="home-hint">Native TELLYCRAFT client: Minecraft Java 1.8.9 + Forge. The game itself runs 1.8.9; no protocol bridge is used.</p>':''}
+        ${appState.versionType==='telly'&&selected&&!TELLY_FULL_CLIENT_VERSIONS.has(selected)?'<p class="home-hint">The native TELLY client is built for Minecraft 1.8.9. Choose TELLY 1.8.9 in Versions.</p>':''}
       </section>
       <section class="home-server-panel">
         <div class="home-server-image" data-tilt></div>
@@ -574,11 +574,11 @@ async function ensureVersions(force=false){
       versionSource='bundled';
       if(status)status.textContent=`Using the built-in version list. Online refresh failed: ${error.message}`;
     }finally{versionLoadPromise=null;}
-    const selectedIsTellyVersion=TELLY_FULL_CLIENT_VERSIONS.has(appState.selectedVersion)||TELLY_LEGACY_SERVER_VERSIONS.has(appState.selectedVersion);
+    const selectedIsTellyVersion=TELLY_FULL_CLIENT_VERSIONS.has(appState.selectedVersion);
     const selectedIsSupportedRelease=versionCache.some(v=>v.id===appState.selectedVersion&&isSupportedStableRelease(v));
     if(!appState.selectedVersion || !selectedIsSupportedRelease || (appState.versionType==='telly'&&!selectedIsTellyVersion)){
-      const preferred=versionCache.find(v=>v.id==='1.21.1')||versionCache.slice().sort((a,b)=>compareMinecraftVersions(b.id,a.id))[0];
-      if(preferred)await save({selectedVersion:preferred.id,versionType:preferred.id==='1.21.1'?'telly':'release',modLoader:preferred.id==='1.21.1'?'fabric':'vanilla'});
+      const preferred=versionCache.find(v=>v.id==='1.8.9')||versionCache.slice().sort((a,b)=>compareMinecraftVersions(b.id,a.id))[0];
+      if(preferred)await save({selectedVersion:preferred.id,versionType:preferred.id==='1.8.9'?'telly':'release',modLoader:preferred.id==='1.8.9'?'forge':'vanilla'});
     }
     if(currentPage==='versions'){if(versionCategory==='telly')renderTellyVersionGroups();else renderVersionGroups();}
     if(currentPage==='home')renderHome();
@@ -609,18 +609,18 @@ function renderTellyVersionGroups(){
     const id=`telly-release-${key}`;const expanded=expandedVersionGroup===id;const art=versionArt(key,'release');
     const sorted=[...items].sort((a,b)=>compareMinecraftVersions(b.id,a.id));
     return `<section class="version-group ${expanded?'expanded':''}"><button class="version-group-cover" data-toggle-telly-group="release-${esc(key)}" style="background-image:linear-gradient(0deg,rgba(10,11,16,.91),rgba(10,11,16,.05) 80%),url('${art.image||art.fallback}'),url('${art.fallback}')"><span class="version-group-info"><b>${esc(label)}</b><small>${sorted.length} stable release(s)</small></span><span class="version-group-action">${expanded?'Close':'View versions'}　⌄</span></button>${expanded?`<div class="version-patches">${sorted.map(v=>{
-      const full=TELLY_FULL_CLIENT_VERSIONS.has(v.id);const legacyBridge=TELLY_LEGACY_SERVER_VERSIONS.has(v.id);
-      const detail=full?'Full TELLY PvP core · HUD + combat modules':legacyBridge?'TELLY legacy server profile · 1.21.1 runtime + 1.8.9 protocol bridge':'Stable Minecraft release · native TELLY core is not yet built for this version';
-      const selected=appState.selectedVersion===v.id&&((full||legacyBridge)?appState.versionType==='telly':appState.versionType==='release');
-      const label=full?'Select TELLY Core':legacyBridge?'Select 1.8.9 Server Mode':'Use stable Minecraft';
-      return `<div class="patch-row ${selected?'selected':''}"><div><b>${esc(v.id)}</b><small>Release · ${esc(detail)} · ${esc((v.releaseTime||'').slice(0,10))}</small></div>${selected?`<span class="badge green">${full?'TELLY Core selected':legacyBridge?'Legacy server mode selected':'Selected'}</span>`:`<button class="btn btn-secondary" data-action="select-telly-version" data-version="${esc(v.id)}" data-version-type="release">${label}</button>`}</div>`;
+      const full=TELLY_FULL_CLIENT_VERSIONS.has(v.id);
+      const detail=full?'Native TELLY PvP core · Forge · Minecraft 1.8.9':'Stable Minecraft release · native TELLY core is not built for this version';
+      const selected=appState.selectedVersion===v.id&&(full?appState.versionType==='telly':appState.versionType==='release');
+      const label=full?'Select TELLY 1.8.9':'Use stable Minecraft';
+      return `<div class="patch-row ${selected?'selected':''}"><div><b>${esc(v.id)}</b><small>Release · ${esc(detail)} · ${esc((v.releaseTime||'').slice(0,10))}</small></div>${selected?`<span class="badge green">${full?'TELLY 1.8.9 selected':'Selected'}</span>`:`<button class="btn btn-secondary" data-action="select-telly-version" data-version="${esc(v.id)}" data-version-type="release">${label}</button>`}</div>`;
     }).join('')}</div>`:''}</section>`;
   };
   for(const [key,items] of groupBy(rows,v=>{const m=v.id.match(/^(\d+\.\d+)/);return m?m[1]:v.id.split('.').slice(0,2).join('.');}).sort((a,b)=>compareMinecraftVersions(a[0],b[0])))
     sections.push(renderGroup(key,`Minecraft ${key} · Stable Releases`,items));
   list.innerHTML=sections.join('');
   const fullCount=rows.filter(v=>TELLY_FULL_CLIENT_VERSIONS.has(v.id)).length;
-  $('#version-status').textContent=`${formatNumber(rows.length)} stable releases from 1.8 onward · ${versionSource==='official'?'Official Mojang manifest':'Offline fallback catalogue'} · Full native TELLY core currently built for 1.21.1 only.`;
+  $('#version-status').textContent=`${formatNumber(rows.length)} stable releases from 1.8 onward · ${versionSource==='official'?'Official Mojang manifest':'Offline fallback catalogue'} · Native TELLY Forge core: Minecraft 1.8.9.`;
 }
 function versionGroupData(){
   let arr=versionCache.filter(isSupportedStableRelease);
@@ -748,7 +748,7 @@ async function renderPerformance(){
     <div class="section-head"><h3>Performance mod catalog</h3><span class="muted">Search Modrinth · filtered by selected loader when available</span></div>
     <div class="resource-toolbar"><input class="input grow" id="mod-search" placeholder="Search Sodium, Lithium, FerriteCore, Entity Culling…"><button class="btn btn-primary" data-action="search-mods">Search mods</button></div><div class="catalog-grid" id="mod-results">${empty('Popular optimizations','Search for a performance mod to view its versions and downloads.')}</div>
     <div class="section-head" style="margin-top:24px"><h3>Installed mods</h3><button class="btn btn-secondary" data-action="refresh-installed-mods">↻ Refresh</button></div><div id="installed-mods-list" class="installed-mods-list">${empty('Loading installed mods…','Reading your TELLY mods folder.')}</div>
-    <div class="note" style="margin-top:14px">The version picker contains official stable releases from 1.8 onward only. Snapshot, pre-release, Alpha and Beta builds are excluded. The full native TELLY PvP core is currently built for 1.21.1; other Minecraft releases can be launched with their selected loader but do not yet include the native TELLY in-game core. Separately downloaded mods still require a compatible loader and dependencies. Create a backup before changing mods.</div>`;
+    <div class="note" style="margin-top:14px">The version picker contains official stable releases from 1.8 onward only. Snapshot, pre-release, Alpha and Beta builds are excluded. The native TELLY PvP core is built for Minecraft 1.8.9 with Forge; other Minecraft releases can be launched with their selected loader but do not include the native TELLY in-game core. Separately downloaded mods still require a compatible loader and dependencies. Create a backup before changing mods.</div>`;
   setupCrosshairEditor();
   searchMods('');
   renderInstalledMods();
@@ -1007,13 +1007,12 @@ document.addEventListener('click',async e=>{
       appState=await window.telly.removeAccount(btn.dataset.id);setNav();renderAccounts();notify('Account removed.');
     }else if(action==='select-telly-version'){
       const full=TELLY_FULL_CLIENT_VERSIONS.has(btn.dataset.version);
-      const legacyBridge=TELLY_LEGACY_SERVER_VERSIONS.has(btn.dataset.version);
       if(btn.dataset.versionType!=='release')throw new Error('TELLY only allows official stable Minecraft releases from 1.8 onward.');
-      const selection=(full||legacyBridge)
-        ? {selectedVersion:btn.dataset.version,versionType:'telly',modLoader:'fabric'}
+      const selection=full
+        ? {selectedVersion:btn.dataset.version,versionType:'telly',modLoader:'forge'}
         : {selectedVersion:btn.dataset.version,versionType:'release',modLoader:'vanilla'};
-      await save(selection);$('#selected-version-name').textContent=(full||legacyBridge)?`TELLY ${btn.dataset.version}`:btn.dataset.version;renderTellyVersionGroups();renderInstalledVersions();
-      notify(full?`TELLY ${btn.dataset.version} selected. The full in-game PvP core will be installed.`:legacyBridge?'TELLY Legacy Server Mode selected. It runs the full 1.21.1 client and installs the 1.8.9 protocol bridge.':'This Minecraft version is selected in the standard profile; it does not have a native TELLY core.');
+      await save(selection);$('#selected-version-name').textContent=full?`TELLY ${btn.dataset.version}`:btn.dataset.version;renderTellyVersionGroups();renderInstalledVersions();
+      notify(full?'Native TELLYCRAFT 1.8.9 selected. Forge and the bundled client will be prepared.':'This Minecraft version is selected in the standard profile; it does not have a native TELLY core.');
     }else if(action==='select-version'){ 
       await save({selectedVersion:btn.dataset.version,versionType:btn.dataset.type});$('#selected-version-name').textContent=btn.dataset.version;renderVersionGroups();renderInstalledVersions();notify(`${btn.dataset.version} selected. Launch it from Home.`);
     }else if(action==='reload-versions'){
@@ -1104,7 +1103,7 @@ document.addEventListener('click',async e=>{
 
 // Search and slider input: debounce remote catalog calls, avoid network work on every keystroke.
 
-document.addEventListener('change',async e=>{if(e.target?.id==='mod-loader-select'){if(versionCategory==='telly'){e.target.value='fabric';return;}try{appState=await window.telly.patchState({modLoader:e.target.value});notify(`Mod loader set to ${e.target.options[e.target.selectedIndex].text}.`);}catch(error){notify(error.message,'error');}}});
+document.addEventListener('change',async e=>{if(e.target?.id==='mod-loader-select'){if(versionCategory==='telly'){e.target.value='forge';return;}try{appState=await window.telly.patchState({modLoader:e.target.value});notify(`Mod loader set to ${e.target.options[e.target.selectedIndex].text}.`);}catch(error){notify(error.message,'error');}}});
 
 document.addEventListener('input',e=>{
   if(e.target.id==='version-search'){versionSearch=e.target.value;if(versionCategory==='telly')renderTellyVersionGroups();else renderVersionGroups();}
